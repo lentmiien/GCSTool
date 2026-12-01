@@ -123,7 +123,7 @@ suite('country manager database, history and HTTP', () => {
     const href = $('a[href*="export/blocked-methods.csv"]').attr('href');
     expect(href).toBe('/country/export/blocked-methods.csv?q=Angola&recent=1');
     const file = await request(app).get(href).expect(200);
-    expect(file.text).toBe('"024","アンゴラ","1,4,20,22"');
+    expect(file.text).toBe('"024","アンゴラ","1,2,3,4,5,6,11,17,20,21,22,23"');
     expect(file.headers['content-type']).toMatch(/text\/csv; charset=utf-8/i);
     expect(decodeURIComponent(file.headers['content-disposition'])).toMatch(/発送方法非表示\d{8}変更\.csv/);
     expect((await request(app).get(href + '&at=2026-10-01')).text).toBe('');

@@ -21,7 +21,7 @@ function blockedMethodsCsv(rows) {
     if (seen.has(code)) fail(`More than one selected country has export code ${code}.`);
     seen.add(code);
     const name = row.internal?.countryNameJ?.trim() || row.japanPost?.data['国名（日本語）']?.trim() || row.countryName;
-    const blocked = row.methods.filter(method => method.value === false && methodNumbers[method.key])
+    const blocked = row.methods.filter(method => method.value !== true && methodNumbers[method.key])
       .map(method => methodNumbers[method.key]);
     if (!isJapan(row)) blocked.push(4);
     blocked.sort((a, b) => a - b);

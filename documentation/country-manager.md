@@ -25,7 +25,7 @@ The matrix displays Available, Unavailable and Unknown separately. Each country 
 
 Gold highlights and an **Updated** label mark cells changed in the past seven days. Hover over the label for the recorded time in Japan. New website countries show the label across the row. To share the filtered table, select **Recently updated only**, click **View**, and copy the URL. `/country?recent=1` shows countries with changes in visible columns and works with the existing `q` and `at` filters. Set a historical date to anchor the seven-day window.
 
-In **Data tools**, administrators can download blocked shipping method numbers for the filtered countries. The UTF-8 CSV uses LF line endings and includes all numbered methods marked Unavailable, including hidden columns. Domestic shipping (4) is blocked outside Japan.
+In **Data tools**, administrators can download blocked shipping method numbers for the filtered countries. The UTF-8 CSV uses LF line endings and includes all numbered methods marked Unavailable or Unknown, including hidden columns. Domestic shipping (4) is blocked outside Japan.
 
 ## Versions and historical views
 

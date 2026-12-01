@@ -7,7 +7,7 @@ module.exports = [
     updateDate: '2026-12-01',
     items: [
       item('Country & shipping-method manager', [
-        item('Added a Data tools CSV download of blocked shipping method numbers for the filtered country list'),
+        item('Added a Data tools CSV download for the filtered country list that blocks both Unavailable and Unknown shipping methods'),
         item('Highlighted recently updated availability cells and added a shareable URL filter for countries with recent changes'),
       ]),
     ],
