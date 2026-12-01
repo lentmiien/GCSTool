@@ -2,6 +2,7 @@ const { isDeepStrictEqual } = require('util');
 const { Op } = require('sequelize');
 const { fail } = require('../utils/japanPostCsv');
 const { sources, methods, flag, code, normalize, key, sorted, parseImport, changes, exactNameMappings, mappingCountries, resolveCountry, cutoff } = require('../utils/countryManager');
+const { recentMatrixUpdates } = require('../utils/countryMatrixUpdates');
 const plain = row => row.get ? row.get({ plain: true }) : row;
 const hiddenMethodsKey = 'COUNTRY_MANAGER_HIDDEN_METHODS';
 
@@ -70,9 +71,17 @@ function createService(models, options = {}) {
       const jp = [...new Map(jpHistory.map(row => [row.countryCode, row])).values()];
       const allCountries = [...new Map([...state.internal, ...state.website].map(row => [row.countryCode, row])).values()].sort((a, b) => a.countryName.localeCompare(b.countryName));
       const q = typeof query.q === 'string' ? query.q.trim().toLowerCase() : '';
-      const rows = state.website.map(row => resolveCountry(row, state, jp)).filter(row => !q || [row.countryCode, row.countryName, row.internal && row.internal.countryNameJ, row.mapping && row.mapping.jpCode].some(value => value && value.toLowerCase().includes(q))).sort((a, b) => a.countryName.localeCompare(b.countryName));
+      const hidden = await hiddenMethods(transaction);
+      const updates = recentMatrixUpdates(records, jpHistory, at || now());
+      const recentOnly = query.recent === '1';
+      const rows = state.website.map(website => {
+        const row = resolveCountry(website, state, jp);
+        row.updatedCells = updates.get(row.countryCode) || new Map();
+        return row;
+      }).filter(row => !recentOnly || [...row.updatedCells.keys()].some(cell => !hidden.includes(cell)))
+        .filter(row => !q || [row.countryCode, row.countryName, row.internal && row.internal.countryNameJ, row.mapping && row.mapping.jpCode].some(value => value && value.toLowerCase().includes(q))).sort((a, b) => a.countryName.localeCompare(b.countryName));
       return { state, rows, allCountries, jp, revision: lock.revision, at, baseline: records[0] && records[0].recordedAt,
-        hiddenMethods: await hiddenMethods(transaction),
+        hiddenMethods: hidden, recentOnly,
         mappingCountries: mappingCountries(state), autoMapCandidates: exactNameMappings(state.website, state.mappings, jp),
         missingInternal: state.website.filter(row => !state.internal.some(item => item.countryCode === row.countryCode)).length,
         missingMapping: state.website.filter(row => !state.mappings.some(item => item.countryCode === row.countryCode)).length,

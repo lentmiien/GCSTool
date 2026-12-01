@@ -18,7 +18,7 @@ beforeEach(() => {
   };
   service = {
     read: jest.fn(async query => ({
-      state, rows: [resolveCountry(country, state, [])], allCountries: [country], jp: [],
+      state, rows: [{ ...resolveCountry(country, state, []), updatedCells: new Map() }], allCountries: [country], jp: [],
       revision: 1, at: cutoff(query.at), baseline: new Date('2026-11-01'), hiddenMethods: ['ECMS'],
       mappingCountries: mappingCountries(state), autoMapCandidates: [],
       missingInternal: 0, missingMapping: 1, missingJapanPost: 0,

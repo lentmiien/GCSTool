@@ -46,3 +46,8 @@ html[data-color-mode='dark'] .cm-unknown { color: #d1dce6; background: #2d3b47; 
 .cm-wrap { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 600px; }
 .cm-edit + .cm-edit { margin-top: .5rem; }
 #country-manager summary, .cm-history-event summary { cursor: pointer; }
+.cm-matrix tbody .cm-recent-cell {
+  background-image: linear-gradient(#e7b94426, #e7b94426);
+  box-shadow: inset 0 -2px var(--cm-exception);
+}
+.cm-update-marker { display: block; color: var(--cm-exception); font-weight: 600; }

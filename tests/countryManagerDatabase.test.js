@@ -75,6 +75,44 @@ suite('country manager database, history and HTTP', () => {
     expect((await service.read({ at: '2026-10-31' })).rows).toEqual([]);
   });
 
+  test('shareable recent filter marks individual cells and respects search, history and visibility', async () => {
+    const recent = '/country?recent=1';
+    const pageAt = async url => {
+      const response = await request(app).get(url);
+      expect(response.status).toBe(200);
+      return cheerio.load(response.text);
+    };
+    expect((await pageAt(recent))('.cm-matrix tbody tr')).toHaveLength(0);
+    await save('website', { countryCode: '002', countryName: 'Second country' });
+    let $ = await pageAt(recent);
+    expect($('.cm-matrix tbody tr')).toHaveLength(1);
+    expect($('.cm-matrix tbody tr > :not(.cm-recent-cell)')).toHaveLength(0);
+
+    await save('mappings', { countryCode: '001', jpCode: 'US' });
+    clock = new Date(clock.getTime() + 8 * 86400000);
+    const oldDate = clock.toISOString();
+    for (const flag of ['0', '1']) {
+      clock = new Date(clock.getTime() + 1000);
+      await models.JapanPostCsvCache.create({ countryCode: 'US', data: { 'EMS取扱フラグ': flag },
+        sourceName: 'update.csv', detectedAt: clock, lastCheckedAt: clock });
+    }
+    $ = await pageAt(recent);
+    expect($('.cm-filters select[name="recent"] option[selected]').attr('value')).toBe('1');
+    expect($('.cm-matrix tbody tr')).toHaveLength(1);
+    expect($('.cm-recent-cell')).toHaveLength(1);
+    expect($('.cm-recent-cell').attr('data-method')).toBe('ems');
+    expect($('.cm-recent-cell .cm-badge').text()).toBe('Available');
+    expect((await pageAt('/country'))('.cm-matrix tbody tr')).toHaveLength(2);
+    expect((await pageAt(recent + '&q=Second'))('.cm-matrix tbody tr')).toHaveLength(0);
+    expect((await pageAt(recent + '&at=' + oldDate))('.cm-matrix tbody tr')).toHaveLength(0);
+    const changedAt = clock.toISOString();
+    clock = new Date(clock.getTime() + 7 * 86400000 + 1);
+    expect((await pageAt(recent))('.cm-matrix tbody tr')).toHaveLength(0);
+    expect((await pageAt(recent + '&at=' + changedAt))('.cm-recent-cell')).toHaveLength(1);
+    await service.saveMethodVisibility({ revision: (await service.read()).revision, visibleMethods: ['DHL'] });
+    expect((await pageAt(recent + '&at=' + changedAt))('.cm-matrix tbody tr')).toHaveLength(0);
+  });
+
   test('mapping, Japan Post changes, override and removal reproduce historical availability', async () => {
     await save('mappings', { countryCode: '001', jpCode: 'US' });
     const mappedAt = clock.toISOString();

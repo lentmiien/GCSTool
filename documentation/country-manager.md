@@ -23,6 +23,8 @@ The tracker upload page’s country autocomplete also reads the current internal
 
 The matrix displays Available, Unavailable and Unknown separately. Each country detail shows the source result, effective result, source flag evidence, exception reason, the selected Japan Post version and delivery-area restrictions. Registered air small packets require both air small-packet and registered-air flags; registered SAL requires both SAL small-packet and `SAL書留フラグ`. Other Japan Post methods use their corresponding explicit handling flag. The UI lists the exact field mapping. Only `0`/`1` are interpreted. Positive weight limits and category codes never imply availability. ePacket Light has no explicit binary flag here and is not inferred from its category.
 
+Gold highlights and an **Updated** label mark cells changed in the past seven days. Hover over the label for the recorded time in Japan. New website countries show the label across the row. To share the filtered table, select **Recently updated only**, click **View**, and copy the URL. `/country?recent=1` shows countries with changes in visible columns and works with the existing `q` and `at` filters. Set a historical date to anchor the seven-day window.
+
 ## Versions and historical views
 
 Two new tables, `CountryManagerStates` and `CountryManagerVersions`, are created by the existing startup `sequelize.sync()`. Back up the app database before deploying schema changes as usual. Existing tables are not altered or deleted.

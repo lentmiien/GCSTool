@@ -1,6 +1,10 @@
 extends layout
 include country_manager_mixins
 
+mixin updateMarker(time)
+  if time
+    small.cm-update-marker(title=formatDate(time)) Updated
+
 block styles
   link(rel='stylesheet', href='/stylesheets/country-manager.css')
 
@@ -79,6 +83,7 @@ block content
       .card-body
         h2.h4 Availability by website country
         p.text-muted Available / Unavailable come from explicit source flags. Unknown means data or a mapping is missing. ★ marks an exception; hover over a value or open a country for its source.
+        p.text-muted Gold highlights mark cells updated in the past 7 days, ending at the selected date for historical views.
         form.cm-filters(method='get', action='/country')
           label
             span Search country / code
@@ -86,6 +91,11 @@ block content
           label
             span Historical date (end of day, Japan time)
             input.form-control(type='date', name='at', value=at ? new Date(at.getTime() + 9 * 3600000).toISOString().slice(0, 10) : '')
+          label
+            span Countries shown
+            select.form-control(name='recent')
+              option(value='', selected=!recentOnly) All countries
+              option(value='1', selected=recentOnly) Recently updated only
           button.btn.btn-outline-primary(type='submit') View
           a.btn.btn-outline-secondary(href='/country') Current / reset
         if canManageCountries
@@ -122,14 +132,23 @@ block content
                     th(scope='col', hidden=hiddenMethods.includes(method.key), data-method=method.key)= method.label
               tbody
                 each row in rows
+                  - const updated = row.updatedCells
                   tr
-                    th(scope='row')
+                    th(scope='row', class=updated.has('countryName') ? 'cm-recent-cell' : '')
                       a(href=`/country/country/${encodeURIComponent(row.countryCode)}${at ? '?at=' + encodeURIComponent(at.toISOString()) : ''}`)= row.countryName
-                    td= row.countryCode
-                    td= row.mapping ? row.mapping.jpCode : 'Unmapped'
+                      +updateMarker(updated.get('countryName'))
+                    td(class=updated.has('countryCode') ? 'cm-recent-cell' : '')
+                      = row.countryCode
+                      +updateMarker(updated.get('countryCode'))
+                    td(class=updated.has('jpCode') ? 'cm-recent-cell' : '')
+                      = row.mapping ? row.mapping.jpCode : 'Unmapped'
+                      +updateMarker(updated.get('jpCode'))
                     each method in row.methods
-                      td(hidden=hiddenMethods.includes(method.key), data-method=method.key)
+                      td(hidden=hiddenMethods.includes(method.key), data-method=method.key, class=updated.has(method.key) ? 'cm-recent-cell' : '')
                         span.cm-badge(class=method.value === true ? 'cm-available' : method.value === false ? 'cm-unavailable' : 'cm-unknown', title=method.exception ? `${method.exception.reason} (source: ${label(method.base)})` : method.evidence)= `${label(method.value)}${method.exception ? ' ★' : ''}`
+                        +updateMarker(updated.get(method.key))
+        else if recentOnly
+          p.app-empty-state No matching countries have visible updates in the past 7 days.
         else
           p.app-empty-state= canManageCountries && !at ? 'No website countries match this view. Import or add website countries below to get started.' : 'No website countries match this view.'
     if canManageCountries && !at

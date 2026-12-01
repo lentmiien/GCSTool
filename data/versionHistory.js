@@ -2,6 +2,16 @@ const item = (text, children = []) => ({ text, children });
 
 module.exports = [
   {
+    version: '2.10.5',
+    releaseDate: '2027-01-01',
+    updateDate: '2026-12-01',
+    items: [
+      item('Country & shipping-method manager', [
+        item('Highlighted recently updated availability cells and added a shareable URL filter for countries with recent changes'),
+      ]),
+    ],
+  },
+  {
     version: '2.10.4',
     releaseDate: '2026-11-30',
     updateDate: '2026-11-16',
