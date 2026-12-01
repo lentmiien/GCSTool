@@ -1,6 +1,7 @@
 const { randomBytes, timingSafeEqual } = require('crypto');
 const { fail } = require('../utils/japanPostCsv');
 const { methods, sources, headers, label } = require('../utils/countryManager');
+const { blockedMethodsCsv } = require('../utils/countryBlockedMethodsCsv');
 const formatDate = value => value ? new Date(value).toLocaleString('en-GB', { timeZone: 'Asia/Tokyo', hour12: false }) + ' JST' : '—';
 const displayValue = value => value === null || value === undefined ? '—' : typeof value === 'boolean' ? label(value) : String(value);
 function paginate(events, value) {
@@ -38,7 +39,15 @@ function createController(service) {
     },
     index: handle(async (req, res) => res.render('country_control_panel', {
       pagetitle: res.locals.canManageCountries ? 'Country & shipping-method manager' : 'Shipping availability', ...await service.read(req.query), filters: req.query,
+      exportQuery: new URLSearchParams(Object.entries(req.query).filter(([key, value]) => ['q', 'at', 'recent'].includes(key) && typeof value === 'string' && value)).toString(),
     })),
+    exportBlockedMethods: handle(async (req, res) => {
+      if (!res.locals.canManageCountries) fail('Administrator access is required to export country data.', 403);
+      const { rows } = await service.read(req.query);
+      const csv = blockedMethodsCsv(rows);
+      const date = new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10).replace(/-/g, '');
+      res.attachment(`発送方法非表示${date}変更.csv`).type('text/csv').send(csv);
+    }),
     details: handle(async (req, res) => {
       const view = await service.read(req.query);
       const country = view.allCountries.find(row => row.countryCode === req.params.countryCode);

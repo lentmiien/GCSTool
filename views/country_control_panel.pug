@@ -251,7 +251,8 @@ block content
       section.card
         .card-body
           h2.h4 Data tools
-          p.mb-0.text-muted Export and downstream workflows will be added once their use cases are defined.
+          p.text-muted Download blocked shipping method numbers for the countries in this view. Includes unavailable methods in hidden columns and domestic shipping outside Japan. Unknown methods are omitted.
+          a.btn.btn-outline-primary(href='/country/export/blocked-methods.csv' + (exportQuery ? '?' + exportQuery : '')) Download blocked methods CSV
 
 block scripts
   if canManageCountries

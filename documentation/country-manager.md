@@ -1,6 +1,6 @@
 # Country & shipping-method manager
 
-`/country` combines the website list, internal carrier availability, explicit country mappings, and Japan Post limits CSV versions. It requires the normal app login. Data tools/exports remain deferred.
+`/country` combines the website list, internal carrier availability, explicit country mappings, and Japan Post limits CSV versions. It requires the normal app login.
 
 All signed-in users can view the availability table, search and historical filters, update history, and `/country/country/:countryCode` details. Only admins see the manager sections and shared column settings, with a manager link in the Admin menu. Every country-manager POST requires the authenticated user's `admin` role and a valid CSRF token, including saves, deletions, CSV imports, auto-mapping, and method visibility changes.
 
@@ -24,6 +24,8 @@ The tracker upload page’s country autocomplete also reads the current internal
 The matrix displays Available, Unavailable and Unknown separately. Each country detail shows the source result, effective result, source flag evidence, exception reason, the selected Japan Post version and delivery-area restrictions. Registered air small packets require both air small-packet and registered-air flags; registered SAL requires both SAL small-packet and `SAL書留フラグ`. Other Japan Post methods use their corresponding explicit handling flag. The UI lists the exact field mapping. Only `0`/`1` are interpreted. Positive weight limits and category codes never imply availability. ePacket Light has no explicit binary flag here and is not inferred from its category.
 
 Gold highlights and an **Updated** label mark cells changed in the past seven days. Hover over the label for the recorded time in Japan. New website countries show the label across the row. To share the filtered table, select **Recently updated only**, click **View**, and copy the URL. `/country?recent=1` shows countries with changes in visible columns and works with the existing `q` and `at` filters. Set a historical date to anchor the seven-day window.
+
+In **Data tools**, administrators can download blocked shipping method numbers for the filtered countries. The UTF-8 CSV uses LF line endings and includes all numbered methods marked Unavailable, including hidden columns. Domestic shipping (4) is blocked outside Japan.
 
 ## Versions and historical views
 

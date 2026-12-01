@@ -7,6 +7,7 @@ module.exports = service => {
   router.get('/', controller.index);
   router.get('/countries', controller.index);
   router.get('/country/:countryCode', controller.details);
+  router.get('/export/blocked-methods.csv', controller.exportBlockedMethods);
   router.get('/history', controller.history);
   router.get('/countryCodeEntryIdLink/manage', (req, res) => res.redirect('/country#source-mappings'));
   router.get('/updateHistory/:date', (req, res) => res.redirect('/country/history'));

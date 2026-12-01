@@ -113,6 +113,23 @@ suite('country manager database, history and HTTP', () => {
     expect((await pageAt(recent + '&at=' + changedAt))('.cm-matrix tbody tr')).toHaveLength(0);
   });
 
+  test('exports the filtered rows with effective method numbers and a Japanese download name', async () => {
+    await save('website', { countryCode: '24', countryName: 'Angola' });
+    await save('internal', { countryCode: '24', countryName: 'Angola', countryNameJ: 'アンゴラ', DHL: '1', ECMS: '0', AIT: '0' });
+    await save('exceptions', { countryCode: '24', method: 'ems', enabled: '0', reason: 'Suspended' });
+    await service.saveMethodVisibility({ revision: (await service.read()).revision, visibleMethods: ['ems'] });
+    const page = await request(app).get('/country?q=Angola&recent=1');
+    const $ = cheerio.load(page.text);
+    const href = $('a[href*="export/blocked-methods.csv"]').attr('href');
+    expect(href).toBe('/country/export/blocked-methods.csv?q=Angola&recent=1');
+    const file = await request(app).get(href).expect(200);
+    expect(file.text).toBe('"024","アンゴラ","1,4,20,22"');
+    expect(file.headers['content-type']).toMatch(/text\/csv; charset=utf-8/i);
+    expect(decodeURIComponent(file.headers['content-disposition'])).toMatch(/発送方法非表示\d{8}変更\.csv/);
+    expect((await request(app).get(href + '&at=2026-10-01')).text).toBe('');
+    await request(app).get(href).set('x-guest', '1').expect(401);
+  });
+
   test('mapping, Japan Post changes, override and removal reproduce historical availability', async () => {
     await save('mappings', { countryCode: '001', jpCode: 'US' });
     const mappedAt = clock.toISOString();
