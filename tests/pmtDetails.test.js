@@ -149,8 +149,8 @@ test.each([
   'Subject line:', 'E-mail subject: ', 'Subj.:',
   '件名：', '件名： ', '件名：　', '件名:', '題名：', 'タイトル：', 'メール件名：',
 ])('template prefix %j renders and copies title and body separately across version changes', async prefix => {
-  const copiedBody = 'Dear **customer**,\nThank you!\nRegards,\nSupport\n';
-  const body = `\n \t\u3000\n${copiedBody}`;
+  const copiedBody = 'Dear **customer**,\nThank you!\nRegards,\nSupport';
+  const body = `\n \t\u3000\n${copiedBody}\n \t\n`;
   const content = `${prefix}Your order & "update"\n${body}`;
   await mount('Template', {
     entry: { id: 3, type: 'Template', title: 'Order reply', content_md: content },
@@ -171,7 +171,7 @@ test.each([
   window.UpdateVersion(version);
   expect(document.querySelector('#content .pmt-template-title')).toBeNull();
   await window.CopyThis(document.querySelector('#content [aria-label="Copy body"]'), 'md');
-  expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(oldMarkdown.trimStart());
+  expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(oldMarkdown.trim());
   version.selectedIndex = 0;
   window.UpdateVersion(version);
   await checkParts();
@@ -271,7 +271,7 @@ test('archived documents retain previews and copying and show status on relation
 test.each(['Subject: Order update\r\n\r\n', '', 'Existing reply\r\n'])(
   'template body options after %j show their explanations and copy independently',
   async prefix => {
-    const content = prefix + 'Body: First contact\r\nHello!\r\n\r\nOrder received.\r\nBody: <Follow-up>\r\nYour order shipped.';
+    const content = prefix + 'Body: First contact\r\nHello!\r\n\r\nOrder received.\r\n\r\nBody: <Follow-up>\r\nYour order shipped.';
     await mount('Template', {
       entry: { id: 3, type: 'Template', title: 'Reply', content_md: content },
     });
@@ -285,7 +285,7 @@ test.each(['Subject: Order update\r\n\r\n', '', 'Existing reply\r\n'])(
     for (const [index, [explanation, text]] of expected.entries()) {
       const section = bodies[index].closest('section');
       expect(section.querySelector('strong').textContent).toBe(explanation);
-      expect(bodies[index].textContent).toBe(text);
+      expect(bodies[index].textContent.trim()).toBe(text);
       await window.CopyThis(section.querySelector('button'), 'md');
       expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(text);
     }

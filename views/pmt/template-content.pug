@@ -8,5 +8,5 @@ each section in bodies
   section.pmt-template-chunk(aria-label=section.explanation || 'Template body')
     .pmt-template-chunk-header
       strong= section.explanation || 'Body'
-      button.btn.btn-sm.pmt-copy-button(type='button', data-md=section.body.trimStart(), onclick="CopyThis(this, 'md')", aria-label=section.explanation ? `Copy body: ${section.explanation}` : 'Copy body', aria-live='polite') Copy body
+      button.btn.btn-sm.pmt-copy-button(type='button', data-md=section.body.trim(), onclick="CopyThis(this, 'md')", aria-label=section.explanation ? `Copy body: ${section.explanation}` : 'Copy body', aria-live='polite') Copy body
     .pmt-template-body= section.body
