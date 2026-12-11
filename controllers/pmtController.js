@@ -14,12 +14,24 @@ const TEMPLATE_TITLE_LABELS = new Set([
   '件名', '題名', '表題', 'タイトル',
   'メール件名', 'メールの件名', 'メールタイトル', 'メールのタイトル',
 ]);
-const PMT_CATEGORIES = new Set([
-  '_account_related_', '_order_item_statuses_', '_order_modifying_', '_payment_shipping_',
-  '_after_service_shipping_', '_after_service_defect_', '_after_service_preowned_',
-  '_returns_refunds_', '_claims_cases_', '_work_related_', '_case_assist_',
-  '_customer_dep_', '_logistics_dep_', '_feedback_', '_other_',
-]);
+const categoryLabels = {
+  _account_related_: 'Account related',
+  _order_item_statuses_: 'Order item statuses',
+  _order_modifying_: 'Order modifying',
+  _payment_shipping_: 'Payment shipping',
+  _after_service_shipping_: 'After service shipping',
+  _after_service_defect_: 'After service defect',
+  _after_service_preowned_: 'After service preowned',
+  _returns_refunds_: 'Returns refunds',
+  _claims_cases_: 'Claims cases',
+  _work_related_: 'Work related',
+  _case_assist_: 'Case assist',
+  _customer_dep_: 'Customer dep',
+  _logistics_dep_: 'Logistics dep',
+  _feedback_: 'Feedback',
+  _other_: 'Other',
+};
+const PMT_CATEGORIES = new Set(Object.keys(categoryLabels));
 
 function asyncHandler(handler) {
   return function handleAsyncRequest(req, res, next) {
@@ -71,6 +83,27 @@ function parseParentIds(value) {
   return Array.from(new Set(values.map((id) => parsePositiveId(id, 'parent policy ID'))));
 }
 
+function splitTemplateBodies(text) {
+  const bodies = [];
+  let explanation = '';
+  let lines = [];
+
+  for (const line of text.split(/\r\n|\r|\n/)) {
+    const marker = line.match(/^[ \t]*body[ \t]*[:：](.*)$/i);
+    if (marker && marker[1].trim()) {
+      const body = lines.join('\n');
+      if (explanation || body.trim()) bodies.push({ explanation, body });
+      explanation = marker[1].trim();
+      lines = [];
+    } else {
+      lines.push(line);
+    }
+  }
+
+  bodies.push({ explanation, body: explanation ? lines.join('\n') : text });
+  return bodies;
+}
+
 function renderContent(markdown, type) {
   const text = String(markdown || '');
   if (type !== 'Template') {
@@ -80,9 +113,8 @@ function renderContent(markdown, type) {
   const titleLine = text.match(/^([^:：\r\n]+)[:：]([^\r\n]*)(?:\r\n|\r|\n|$)/);
   const label = titleLine ? titleLine[1].trim().replace(/[ \t\u3000]+/g, ' ').toLowerCase() : '';
   const title = TEMPLATE_TITLE_LABELS.has(label) ? titleLine[2].trim() : '';
-  // Remove only the title line; preserve the remaining body exactly for copying.
   const body = title ? text.slice(titleLine[0].length) : text;
-  return renderTemplate({ title, body });
+  return renderTemplate({ title, bodies: splitTemplateBodies(body) });
 }
 
 exports.top = asyncHandler(async (req, res) => {
@@ -125,7 +157,7 @@ exports.create = asyncHandler(async (req, res) => {
       format: entry.type === 'Manual' ? 'html' : 'text',
     };
   }
-  res.render('pmt/create', { query: req.query, policies, selected, draft });
+  res.render('pmt/create', { query: req.query, policies, selected, draft, categories: categoryLabels });
 });
 
 exports.savenew = asyncHandler(async (req, res) => {
@@ -180,17 +212,21 @@ exports.edit = asyncHandler(async (req, res) => {
   if (entry.entry.archived) return res.redirect(`/pmt/details/${entryId}`);
   const policies = (await pmt.fetchPolicies()).filter(policy => policy.id !== entryId);
   const selected = entry.parents.map(parent => parent.parent_id);
-  res.render('pmt/edit', { entry, policies, selected });
+  res.render('pmt/edit', { entry, policies, selected, categories: categoryLabels });
 });
 
 exports.editentry = asyncHandler(async (req, res) => {
   const entryId = parsePositiveId(req.params.id, 'entry ID');
   const title = requireText(req.body.title, 'title', 255);
   const contentMarkdown = requireText(req.body.content_md, 'content', 1000000, true);
+  const category = req.body.category === undefined
+    ? undefined
+    : requireChoice(req.body.category, PMT_CATEGORIES, 'category');
   const parentIds = parseParentIds(req.body.policyIds).filter((parentId) => parentId !== entryId);
   await pmt.updateEntry({
     entryId,
     title,
+    category,
     newContentMarkdown: contentMarkdown,
     parentIds,
     user: req.user.userid,

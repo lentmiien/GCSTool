@@ -267,3 +267,27 @@ test('archived documents retain previews and copying and show status on relation
   await window.CopySelectedVersion(document.querySelector('#copy-markdown'));
   expect(navigator.clipboard.writeText).toHaveBeenCalledWith('Archived content');
 });
+
+test.each(['Subject: Order update\r\n\r\n', '', 'Existing reply\r\n'])(
+  'template body options after %j show their explanations and copy independently',
+  async prefix => {
+    const content = prefix + 'Body: First contact\r\nHello!\r\n\r\nOrder received.\r\nBody: <Follow-up>\r\nYour order shipped.';
+    await mount('Template', {
+      entry: { id: 3, type: 'Template', title: 'Reply', content_md: content },
+    });
+    const bodies = [...document.querySelectorAll('#content .pmt-template-body')];
+    const expected = [
+      ['First contact', 'Hello!\n\nOrder received.'],
+      ['<Follow-up>', 'Your order shipped.'],
+    ];
+    if (prefix.startsWith('Existing')) expected.unshift(['Body', 'Existing reply']);
+    expect(bodies).toHaveLength(expected.length);
+    for (const [index, [explanation, text]] of expected.entries()) {
+      const section = bodies[index].closest('section');
+      expect(section.querySelector('strong').textContent).toBe(explanation);
+      expect(bodies[index].textContent).toBe(text);
+      await window.CopyThis(section.querySelector('button'), 'md');
+      expect(navigator.clipboard.writeText).toHaveBeenLastCalledWith(text);
+    }
+  }
+);

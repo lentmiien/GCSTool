@@ -1,0 +1,7 @@
+mixin categoryField(currentCategory)
+  label(for='category') Category
+  select#category.form-control(name='category')
+    if currentCategory && !Object.prototype.hasOwnProperty.call(categories, currentCategory)
+      option(selected disabled)= currentCategory
+    each label, value in categories
+      option(value=value selected=(currentCategory === value))= label

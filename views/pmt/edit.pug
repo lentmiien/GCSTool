@@ -1,4 +1,5 @@
 extends ../layout
+include category-field
 
 block styles
   link(rel='stylesheet', href='https://uicdn.toast.com/editor/3.2.2/toastui-editor.min.css')
@@ -16,8 +17,7 @@ block content
     input#title.form-control(type='text', placeholder='The title', name='title', required='true', value=entry.entry.title)
     label(for="type") Type 
     input#type.form-control(type="text", name="type", value=entry.entry.type, readonly)
-    label(for="category") Category 
-    input#category.form-control(type="text", name="category", value=entry.entry.category, readonly)
+    +categoryField(entry.entry.category)
     label(for='policies') Parent policy / policies
     select#policies.form-control(name='policyIds' multiple size=5 onchange='showPreview()')
       each p in policies

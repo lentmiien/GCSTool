@@ -4,8 +4,9 @@ if title
       strong Title
       button.btn.btn-sm.pmt-copy-button(type='button', data-md=title, onclick="CopyThis(this, 'md')", aria-label='Copy title', aria-live='polite') Copy title
     .pmt-template-title= title
-section.pmt-template-chunk(aria-label='Template body')
-  .pmt-template-chunk-header
-    strong Body
-    button.btn.btn-sm.pmt-copy-button(type='button', data-md=body.trimStart(), onclick="CopyThis(this, 'md')", aria-label='Copy body', aria-live='polite') Copy body
-  .pmt-template-body= body
+each section in bodies
+  section.pmt-template-chunk(aria-label=section.explanation || 'Template body')
+    .pmt-template-chunk-header
+      strong= section.explanation || 'Body'
+      button.btn.btn-sm.pmt-copy-button(type='button', data-md=section.body.trimStart(), onclick="CopyThis(this, 'md')", aria-label=section.explanation ? `Copy body: ${section.explanation}` : 'Copy body', aria-live='polite') Copy body
+    .pmt-template-body= section.body

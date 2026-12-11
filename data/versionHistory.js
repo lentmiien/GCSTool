@@ -2,6 +2,17 @@ const item = (text, children = []) => ({ text, children });
 
 module.exports = [
   {
+    version: '2.10.6',
+    releaseDate: '2027-01-11',
+    updateDate: '2026-12-11',
+    items: [
+      item('Policy, manual & template library', [
+        item('Entries - Added category editing without creating a content version'),
+        item('Templates - Added multiple explained body options with individual copy buttons'),
+      ]),
+    ],
+  },
+  {
     version: '2.10.5',
     releaseDate: '2026-12-01',
     updateDate: '2026-12-01',

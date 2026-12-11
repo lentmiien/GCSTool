@@ -53,3 +53,24 @@ test('editing a child preserves archived parents and rejects selecting them', as
   expect(pmt.PMTDependencies.destroy.mock.calls[0][0].where).toEqual({ child_id: 2, parent_id: [4] });
   expect(entry.current_version).toBe(2);
 });
+
+test('a category edit updates the entry and only versions changed content', async () => {
+  const entry = {
+    id: 2, title: 'Reply', category: '_other_', current_version: 1, content_md: 'First\nSecond', save: jest.fn(),
+  };
+  pmt.PMTEntry.findByPk.mockResolvedValue(entry);
+  pmt.PMTDependencies.findAll.mockResolvedValue([]);
+  const edit = { entryId: 2, title: 'Reply', category: '_feedback_', user: 'alice' };
+  await service.updateEntry({ ...edit, newContentMarkdown: 'First\r\nSecond' });
+  expect(entry.category).toBe('_feedback_');
+  expect(entry.save).toHaveBeenCalled();
+  expect(entry.current_version).toBe(1);
+  expect(pmt.PMTVersion.create).not.toHaveBeenCalled();
+  expect(pmt.PMTLog.create).not.toHaveBeenCalled();
+
+  await service.updateEntry({ ...edit, category: '_other_', newContentMarkdown: 'Updated reply' });
+  expect(entry.category).toBe('_other_');
+  expect(pmt.PMTVersion.create.mock.calls[0][0]).toEqual({
+    entry_id: 2, version_number: 2, content_md: 'Updated reply', created_by: 'alice',
+  });
+});

@@ -7,6 +7,7 @@ jest.mock('../sequelize', () => ({
 }));
 jest.mock('../services/DocMgmtService', () => ({
   fetchEntries: jest.fn(), fetchAllLogs: jest.fn(), fetchPolicies: jest.fn(), createEntry: jest.fn(),
+  fetchEntry: jest.fn(), updateEntry: jest.fn(),
 }));
 
 global.TextEncoder = require('util').TextEncoder;
@@ -27,7 +28,7 @@ const legacy = (overrides = {}) => ({
   contents: [{ id: 2, data: '<p>Second</p>' }, { id: 1, data: '<h2>First</h2>' }],
   ...overrides,
 });
-const render = Object.fromEntries(['entry', 'pmt/pmt', 'pmt/legacy', 'pmt/create'].map(view =>
+const render = Object.fromEntries(['entry', 'pmt/pmt', 'pmt/legacy', 'pmt/create', 'pmt/edit'].map(view =>
   [view, pug.compileFile(`views/${view}.pug`)]));
 
 function invoke(handler, { query = {}, params = {}, ...overrides } = {}) {
@@ -244,4 +245,29 @@ test('legacy creation and restore writes are blocked while old create links redi
   await request(app).get('/entry/1/createcopy').expect(302).expect('Location', '/pmt/create?legacy=1');
   expect(Entry.create).not.toHaveBeenCalled();
   expect(Entry.bulkCreate).not.toHaveBeenCalled();
+});
+
+test('editing a category submits the selected value and preserves untouched Markdown', async () => {
+  service.fetchEntry.mockResolvedValue({
+    entry: { id: 3, type: 'Manual', category: '_other_', title: 'Guidance', content_md: rawText },
+    parents: [], parentEntries: [], versions: [],
+  });
+  const params = { id: '3' };
+  mount(await invoke(pmtController.edit, { params }));
+  window.toastui = { Editor: jest.fn(() => ({
+    setMarkdown: jest.fn(), getMarkdown: () => 'Reformatted by editor',
+  })) };
+  window.eval(fs.readFileSync('public/js/pmt/form.js', 'utf8'));
+  const category = document.querySelector('#category');
+  expect(category.value).toBe('_other_');
+  category.value = '_feedback_';
+  const form = document.querySelector('#form');
+  form.dispatchEvent(new Event('submit'));
+  const body = Object.fromEntries(new FormData(form));
+  await invoke(pmtController.editentry, { params, body });
+  expect(service.updateEntry).toHaveBeenCalledWith(expect.objectContaining({
+    entryId: 3, category: '_feedback_', newContentMarkdown: rawText,
+  }));
+  await expect(invoke(pmtController.editentry, { params, body: { ...body, category: 'invalid' } }))
+    .rejects.toMatchObject({ status: 400 });
 });

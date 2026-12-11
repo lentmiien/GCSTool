@@ -57,6 +57,10 @@ async function setParents(entryId, parentIds, user, transaction) {
   }
 }
 
+function normalizeLineEndings(text) {
+  return text.replace(/\r\n?/g, '\n');
+}
+
 async function saveVersion(entry, content, user, action, details, transaction) {
   entry.current_version += 1;
   entry.content_md = content;
@@ -131,11 +135,19 @@ class DocMgmtService {
     }
   }
 
-  async updateEntry({ entryId, title, newContentMarkdown, user, parentIds }) {
+  async updateEntry({ entryId, title, category, newContentMarkdown, user, parentIds }) {
     return sequelize.transaction(async transaction => {
       const entry = await lockEntry(entryId, transaction);
       requireEditable(entry);
       if (parentIds) await setParents(entryId, parentIds, user, transaction);
+      if (category !== undefined && category !== entry.category) {
+        entry.category = category;
+        // Browsers normalize form line endings during submission.
+        if (entry.title === title && normalizeLineEndings(entry.content_md) === normalizeLineEndings(newContentMarkdown)) {
+          await entry.save({ transaction });
+          return entry.id;
+        }
+      }
       entry.title = title;
       return saveVersion(entry, newContentMarkdown, user, 'modified',
         `Content updated to version ${entry.current_version + 1}`, transaction);

@@ -23,12 +23,18 @@ if (initialContent.dataset.format === 'html') {
 entryType.addEventListener('change', () => editor.changeMode(editorMode(), true));
 
 const version = document.getElementById('version');
+let originalEditorMarkdown = version ? editor.getMarkdown() : null;
 if (version) {
-  version.addEventListener('change', () => editor.setMarkdown(version.value));
+  version.addEventListener('change', () => {
+    editor.setMarkdown(version.value);
+    originalEditorMarkdown = editor.getMarkdown();
+  });
 }
 
 document.getElementById('form').addEventListener('submit', () => {
-  initialContent.value = editor.getMarkdown();
+  const markdown = editor.getMarkdown();
+  // The editor can normalize Markdown when loading an existing entry.
+  initialContent.value = version && markdown === originalEditorMarkdown ? version.value : markdown;
 });
 
 function showPreview() {
