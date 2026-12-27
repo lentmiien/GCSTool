@@ -3,7 +3,7 @@ const item = (text, children = []) => ({ text, children });
 module.exports = [
   {
     version: '2.10.6',
-    releaseDate: '2027-01-11',
+    releaseDate: '2026-12-28',
     updateDate: '2026-12-11',
     items: [
       item('Policy, manual & template library', [
